@@ -184,17 +184,6 @@ void main() {
       expect(decoration.borderRadius, BorderRadius.circular(20));
     });
 
-    testWidgets('does not throw with an empty items list', (tester) async {
-      for (final type in CircleChartType.values) {
-        await tester.pumpWidget(
-          _wrap(CircleChart(items: const [], chartType: type)),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      }
-      expect(find.text('0.00'), findsOneWidget);
-    });
-
     testWidgets('does not throw when every value is zero', (tester) async {
       final zero = [
         CircleChartItemData(

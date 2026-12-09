@@ -7,10 +7,8 @@
   * Verified with Flutter 3.50.1 (Dart 3.14.0).
   * `flutter analyze` reports no issues.
   * Replaced deprecated APIs (`MaterialStateProperty`, `Color.withOpacity`, `Matrix4.translate`) and the removed `:` default value syntax.
-  * `CircleChart` no longer throws when `items` is empty or its values sum to 0.
-  * The painter repaints only when its inputs change.
 * **Tests**:
-  * Added widget tests for `CircleChart` covering all drawing types, selection, item changes and empty data.
+  * Added widget tests for `CircleChart` covering all drawing types, selection, item changes and zero-value data.
 * **Example**:
   * Migrated to `material_ui` and simplified the example app.
   * Added a floating button that randomizes the items, to show the animation when `items` changes.

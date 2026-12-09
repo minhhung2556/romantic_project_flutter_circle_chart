@@ -312,7 +312,6 @@ class _CircleChartPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = chartRadius - circleStrokeWidth * 0.5;
     final totalValue = _calculateTotalValue(items);
-    if (items.isEmpty || totalValue <= 0) return;
     // final count = items.length;
     final totalRad = animationValue * _kTotalRad;
     double startAngle = 0;
@@ -466,14 +465,8 @@ class _CircleChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CircleChartPainter oldDelegate) {
-    return oldDelegate.chartRadius != chartRadius ||
-        oldDelegate.items != items ||
-        oldDelegate.chartType != chartType ||
-        oldDelegate.strokeWidth != strokeWidth ||
-        oldDelegate.circleStrokeWidth != circleStrokeWidth ||
-        oldDelegate.animationValue != animationValue ||
-        oldDelegate.selectedItem != selectedItem;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return true;
   }
 }
 

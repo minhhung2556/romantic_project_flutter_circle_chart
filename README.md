@@ -57,7 +57,7 @@ CircleChart(items: items, animationOnItemsChanged: false)
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `items` | `List<CircleChartItemData>` | required | The data to draw. An empty list, or a list whose values sum to 0, draws only the background circle. |
+| `items` | `List<CircleChartItemData>` | required | The data to draw. |
 | `chartType` | `CircleChartType` | `dots` | Drawing type. |
 | `chartRadius` | `double` | `60` | Radius of the chart. |
 | `chartStrokeWidth` | `double` | `15` | Stroke width of the item arcs. |
