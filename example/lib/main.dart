@@ -14,6 +14,20 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   final _random = Random();
+  late Map<CircleChartType, List<CircleChartItemData>> _items = _generate();
+
+  Map<CircleChartType, List<CircleChartItemData>> _generate() => {
+    for (final type in CircleChartType.values)
+      type: List.generate(
+        3,
+        (index) => CircleChartItemData(
+          color: _randomColor(),
+          value: 100 + _random.nextDouble() * 1000,
+          name: 'Item $index',
+          description: 'Description of item $index.',
+        ),
+      ),
+  };
 
   Color _randomColor() => Color.fromARGB(
     255,
@@ -29,6 +43,11 @@ class _MyAppState extends State<MyApp> {
       home: Scaffold(
         backgroundColor: const Color(0xff4C2882),
         appBar: AppBar(title: const Text('Flutter Circle Chart')),
+        floatingActionButton: FloatingActionButton(
+          tooltip: 'Randomize items',
+          onPressed: () => setState(() => _items = _generate()),
+          child: const Icon(Icons.refresh),
+        ),
         body: SingleChildScrollView(
           child: Column(
             children: [
@@ -48,18 +67,7 @@ class _MyAppState extends State<MyApp> {
                           ),
                         ),
                       ),
-                      CircleChart(
-                        chartType: type,
-                        items: List.generate(
-                          3,
-                          (index) => CircleChartItemData(
-                            color: _randomColor(),
-                            value: 100 + _random.nextDouble() * 1000,
-                            name: 'Item $index',
-                            description: 'Description of item $index.',
-                          ),
-                        ),
-                      ),
+                      CircleChart(chartType: type, items: _items[type]!),
                     ],
                   ),
                 ),
