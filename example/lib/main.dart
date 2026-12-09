@@ -1,75 +1,72 @@
 import 'dart:math';
-import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_circle_chart/flutter_circle_chart.dart';
+import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(MyApp());
+void main() => runApp(const MyApp());
 
 class MyApp extends StatefulWidget {
+  const MyApp({super.key});
+
   @override
-  _MyAppState createState() => _MyAppState();
+  State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
+  final _random = Random();
+
+  Color _randomColor() => Color.fromARGB(
+    255,
+    _random.nextInt(255),
+    _random.nextInt(255),
+    _random.nextInt(255),
+  );
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Example',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-      ),
       home: Scaffold(
-        backgroundColor: Color(0xff4C2882),
-        appBar: AppBar(
-          title: Text('Flutter Circle Chart'),
-        ),
+        backgroundColor: const Color(0xff4C2882),
+        appBar: AppBar(title: const Text('Flutter Circle Chart')),
         body: SingleChildScrollView(
           child: Column(
-            children: List.generate(
-              CircleChartType.values.length,
-              (index) => Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: Text(
-                        '${CircleChartType.values[index]}',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+            children: [
+              for (final type in CircleChartType.values)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(
+                          type.name,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
-                    CircleChart(
-                      chartType: CircleChartType.values[index],
-                      items: List.generate(
-                        3,
-                        (index) => CircleChartItemData(
-                          color: randomColor(),
-                          value: 100 + Random.secure().nextDouble() * 1000,
-                          name: 'Lorem Ipsum $index',
-                          description:
-                              'Lorem Ipsum $index không phải chỉ là một đoạn văn bản ngẫu nhiên.',
+                      CircleChart(
+                        chartType: type,
+                        items: List.generate(
+                          3,
+                          (index) => CircleChartItemData(
+                            color: _randomColor(),
+                            value: 100 + _random.nextDouble() * 1000,
+                            name: 'Item $index',
+                            description: 'Description of item $index.',
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-Color randomColor() {
-  var g = math.Random.secure().nextInt(255);
-  var b = math.Random.secure().nextInt(255);
-  var r = math.Random.secure().nextInt(255);
-  return Color.fromARGB(255, r, g, b);
 }
