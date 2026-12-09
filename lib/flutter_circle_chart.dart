@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // const _kDegToRad = math.pi / 180.0;
 // const _kRadToDeg = 180.0 / math.pi;
@@ -37,12 +37,7 @@ class CircleChartItemData {
 /// [CircleChartType.gradient] draws items in gradients from their [CircleChartItemData.color] darker to their origin color.
 /// [CircleChartType.bracelet] like as gradient, but it come from the center, make the chart like a bracelet.
 /// [CircleChartType.dots] draws items in dots with their [CircleChartItemData.color].
-enum CircleChartType {
-  solid,
-  gradient,
-  bracelet,
-  dots,
-}
+enum CircleChartType { solid, gradient, bracelet, dots }
 
 /// Help you create a Circle Chart that is used to display some kinds of reports.
 class CircleChart extends StatefulWidget {
@@ -57,6 +52,8 @@ class CircleChart extends StatefulWidget {
 
   /// [duration] : use for the animation, triggered whenever the [items] changes or not by [animationOnItemsChanged].
   final Duration duration;
+
+  /// [animationOnItemsChanged] : whether to replay the animation when [items] changes.
   final bool animationOnItemsChanged;
 
   /// [chartRadius] : radius to draw the circle.
@@ -94,34 +91,34 @@ class CircleChart extends StatefulWidget {
 
   /// Create an CircleChart. It has a default style.
   const CircleChart({
-    Key? key,
-    this.backgroundColor: const Color(0xff32074e),
-    this.borderRadius: const Radius.circular(8),
-    this.padding: const EdgeInsets.all(12),
-    this.chartRadius: 60,
-    this.labelPadding: const EdgeInsets.all(12),
-    this.labelBorderRadius: const Radius.circular(8),
-    this.labelTextStyle: const TextStyle(
-        color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-    this.itemTextStyle: const TextStyle(
+    super.key,
+    this.backgroundColor = const Color(0xff32074e),
+    this.borderRadius = const Radius.circular(8),
+    this.padding = const EdgeInsets.all(12),
+    this.chartRadius = 60,
+    this.labelPadding = const EdgeInsets.all(12),
+    this.labelBorderRadius = const Radius.circular(8),
+    this.labelTextStyle = const TextStyle(
       color: Colors.white,
-      fontSize: 12,
+      fontSize: 16,
+      fontWeight: FontWeight.bold,
     ),
-    this.itemDescriptionTextStyle: const TextStyle(
+    this.itemTextStyle = const TextStyle(color: Colors.white, fontSize: 12),
+    this.itemDescriptionTextStyle = const TextStyle(
       color: Colors.white60,
       fontSize: 10,
     ),
     required this.items,
-    this.chartType: CircleChartType.dots,
-    this.chartStrokeWidth: 15,
-    this.chartCircleBackgroundStrokeWidth: 20,
-    this.itemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    this.duration: const Duration(milliseconds: 600),
-    this.animationOnItemsChanged: true,
-  }) : super(key: key);
+    this.chartType = CircleChartType.dots,
+    this.chartStrokeWidth = 15,
+    this.chartCircleBackgroundStrokeWidth = 20,
+    this.itemPadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    this.duration = const Duration(milliseconds: 600),
+    this.animationOnItemsChanged = true,
+  });
 
   @override
-  _CircleChartState createState() => _CircleChartState();
+  State<CircleChart> createState() => _CircleChartState();
 }
 
 class _CircleChartState extends State<CircleChart>
@@ -131,8 +128,10 @@ class _CircleChartState extends State<CircleChart>
 
   @override
   void initState() {
-    _animationController =
-        AnimationController(vsync: this, duration: widget.duration);
+    _animationController = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    );
     _animationController.addListener(() {
       setState(() {});
     });
@@ -182,36 +181,42 @@ class _CircleChartState extends State<CircleChart>
             size: Size(widget.chartRadius * 2, widget.chartRadius * 2),
           ),
           Expanded(
-              child: Padding(
-            padding: EdgeInsets.only(left: widget.itemPadding.left),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      alignment: Alignment.center,
-                      padding: widget.labelPadding,
-                      decoration: BoxDecoration(
-                        borderRadius:
-                            BorderRadius.all(widget.labelBorderRadius),
-                        color: _selectedItem?.color ?? Colors.black54,
+            child: Padding(
+              padding: EdgeInsets.only(left: widget.itemPadding.left),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        alignment: Alignment.center,
+                        padding: widget.labelPadding,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.all(
+                            widget.labelBorderRadius,
+                          ),
+                          color: _selectedItem?.color ?? Colors.black54,
+                        ),
+                        child: Text(
+                          (_selectedItem?.value ??
+                                  _calculateTotalValue(widget.items))
+                              .toStringAsFixed(2),
+                          style: widget.labelTextStyle,
+                        ),
                       ),
-                      child: Text(
-                        '${(_selectedItem != null ? _selectedItem!.value : _calculateTotalValue(widget.items)).toStringAsFixed(2)}',
-                        style: widget.labelTextStyle,
-                      ),
-                    ),
-                  ],
-                ),
-                ...widget.items.map((e) => Padding(
+                    ],
+                  ),
+                  ...widget.items.map(
+                    (e) => Padding(
                       padding: EdgeInsets.only(top: widget.itemPadding.top),
                       child: _buildItem(e),
-                    )),
-              ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          )),
+          ),
         ],
       ),
     );
@@ -229,14 +234,16 @@ class _CircleChartState extends State<CircleChart>
         });
       },
       style: ButtonStyle(
-        shape: MaterialStateProperty.all<OutlinedBorder>(RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(widget.borderRadius),
-        )),
-        padding: MaterialStateProperty.all<EdgeInsets>(widget.itemPadding),
-        elevation: MaterialStateProperty.all<double>(0.0),
+        shape: WidgetStateProperty.all<OutlinedBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(widget.borderRadius),
+          ),
+        ),
+        padding: WidgetStateProperty.all<EdgeInsets>(widget.itemPadding),
+        elevation: WidgetStateProperty.all<double>(0.0),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        minimumSize: MaterialStateProperty.all<Size>(Size.zero),
-        backgroundColor: MaterialStateProperty.all<Color>(Colors.transparent),
+        minimumSize: WidgetStateProperty.all<Size>(Size.zero),
+        backgroundColor: WidgetStateProperty.all<Color>(Colors.transparent),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,7 +256,7 @@ class _CircleChartState extends State<CircleChart>
                 height: widget.itemTextStyle.fontSize,
                 decoration: ShapeDecoration(
                   color: item.color,
-                  shape: CircleBorder(),
+                  shape: const CircleBorder(),
                 ),
               ),
               Expanded(
@@ -296,7 +303,7 @@ class _CircleChartPainter extends CustomPainter {
     required this.chartType,
     required this.strokeWidth,
     required this.circleStrokeWidth,
-    this.animationValue: 1.0,
+    this.animationValue = 1.0,
     this.selectedItem,
   });
 
@@ -305,20 +312,22 @@ class _CircleChartPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = chartRadius - circleStrokeWidth * 0.5;
     final totalValue = _calculateTotalValue(items);
+    if (items.isEmpty || totalValue <= 0) return;
     // final count = items.length;
     final totalRad = animationValue * _kTotalRad;
     double startAngle = 0;
 
     /// draw circle background
     canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..color = Colors.black54
-          ..strokeWidth = circleStrokeWidth
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..style = PaintingStyle.stroke);
+      center,
+      radius,
+      Paint()
+        ..color = Colors.black54
+        ..strokeWidth = circleStrokeWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke,
+    );
 
     /// draw arc items
     switch (chartType) {
@@ -328,27 +337,25 @@ class _CircleChartPainter extends CustomPainter {
           var item = items[i];
           var sweepAngle = (totalRad * item.value / totalValue);
           canvas.drawArc(
-              Rect.fromCircle(center: center, radius: radius),
-              startAngle,
-              sweepAngle,
-              false,
-              Paint()
-                ..strokeWidth = strokeWidth *
-                    (selectedItem == item ? _kSelectedItemFactor : 1)
-                ..strokeCap = StrokeCap.round
-                ..strokeJoin = StrokeJoin.round
-                ..style = PaintingStyle.stroke
-                ..shader = ui.Gradient.radial(
-                  center,
-                  radius,
-                  [
-                    item.color.darker,
-                    item.color,
-                  ],
-                  [0.9, 1.0],
-                )
-              //
-              );
+            Rect.fromCircle(center: center, radius: radius),
+            startAngle,
+            sweepAngle,
+            false,
+            Paint()
+              ..strokeWidth =
+                  strokeWidth *
+                  (selectedItem == item ? _kSelectedItemFactor : 1)
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round
+              ..style = PaintingStyle.stroke
+              ..shader = ui.Gradient.radial(
+                center,
+                radius,
+                [item.color.darker, item.color],
+                [0.9, 1.0],
+              ),
+            //
+          );
           startAngle += sweepAngle;
         }
         break;
@@ -358,48 +365,46 @@ class _CircleChartPainter extends CustomPainter {
           var item = items[i];
           var sweepAngle = totalRad * item.value / totalValue;
           canvas.drawArc(
-              Rect.fromCircle(center: center, radius: radius),
-              startAngle,
-              sweepAngle,
-              false,
-              Paint()
-                ..strokeWidth = strokeWidth *
-                    (selectedItem == item ? _kSelectedItemFactor : 1)
-                ..strokeCap = StrokeCap.round
-                ..strokeJoin = StrokeJoin.round
-                ..style = PaintingStyle.stroke
-                ..shader = ui.Gradient.sweep(
-                  center,
-                  [
-                    item.color,
-                    item.color.darker,
-                  ],
-                  [0.0, 1.0],
-                  TileMode.clamp,
-                  startAngle,
-                  startAngle + sweepAngle,
-                )
-              //
-              );
+            Rect.fromCircle(center: center, radius: radius),
+            startAngle,
+            sweepAngle,
+            false,
+            Paint()
+              ..strokeWidth =
+                  strokeWidth *
+                  (selectedItem == item ? _kSelectedItemFactor : 1)
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round
+              ..style = PaintingStyle.stroke
+              ..shader = ui.Gradient.sweep(
+                center,
+                [item.color, item.color.darker],
+                [0.0, 1.0],
+                TileMode.clamp,
+                startAngle,
+                startAngle + sweepAngle,
+              ),
+            //
+          );
           startAngle += sweepAngle;
         }
         startAngle = 0;
         var item = items.first;
         var sweepAngle = ((totalRad) * item.value / totalValue);
         canvas.drawArc(
-            Rect.fromCircle(center: center, radius: radius),
-            startAngle,
-            sweepAngle,
-            false,
-            Paint()
-              ..strokeWidth = strokeWidth *
-                  (selectedItem == item ? _kSelectedItemFactor : 1)
-              ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..style = PaintingStyle.stroke
-              ..color = item.color
-            //
-            );
+          Rect.fromCircle(center: center, radius: radius),
+          startAngle,
+          sweepAngle,
+          false,
+          Paint()
+            ..strokeWidth =
+                strokeWidth * (selectedItem == item ? _kSelectedItemFactor : 1)
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..style = PaintingStyle.stroke
+            ..color = item.color,
+          //
+        );
         break;
       case CircleChartType.dots:
         var totalDots = ((totalRad * radius) / (strokeWidth * 1.5)).round();
@@ -423,36 +428,37 @@ class _CircleChartPainter extends CustomPainter {
           final da = totalRad / totalDots;
           for (var i = 0; i < count; ++i) {
             canvas.drawCircle(
-                c,
-                strokeWidth *
-                    0.5 *
-                    (selectedItem == item ? _kSelectedItemFactor : 1),
-                Paint()
-                  ..color = item.color
-                  ..style = PaintingStyle.fill
-                //
-                );
+              c,
+              strokeWidth *
+                  0.5 *
+                  (selectedItem == item ? _kSelectedItemFactor : 1),
+              Paint()
+                ..color = item.color
+                ..style = PaintingStyle.fill,
+              //
+            );
             c = c.rotate(center, da);
           }
           totalCount += count;
         }
         break;
       case CircleChartType.solid:
-      default:
         for (var item in items) {
           var sweepAngle = (totalRad * item.value / totalValue);
           canvas.drawArc(
-              Rect.fromCircle(center: center, radius: radius),
-              startAngle,
-              sweepAngle,
-              false,
-              Paint()
-                ..color = item.color
-                ..strokeWidth = strokeWidth *
-                    (selectedItem == item ? _kSelectedItemFactor : 1)
-                ..strokeCap = StrokeCap.round
-                ..strokeJoin = StrokeJoin.round
-                ..style = PaintingStyle.stroke);
+            Rect.fromCircle(center: center, radius: radius),
+            startAngle,
+            sweepAngle,
+            false,
+            Paint()
+              ..color = item.color
+              ..strokeWidth =
+                  strokeWidth *
+                  (selectedItem == item ? _kSelectedItemFactor : 1)
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round
+              ..style = PaintingStyle.stroke,
+          );
           startAngle += sweepAngle;
         }
         break;
@@ -460,8 +466,14 @@ class _CircleChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return true;
+  bool shouldRepaint(covariant _CircleChartPainter oldDelegate) {
+    return oldDelegate.chartRadius != chartRadius ||
+        oldDelegate.items != items ||
+        oldDelegate.chartType != chartType ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.circleStrokeWidth != circleStrokeWidth ||
+        oldDelegate.animationValue != animationValue ||
+        oldDelegate.selectedItem != selectedItem;
   }
 }
 
@@ -476,20 +488,21 @@ double _calculateTotalValue(List<CircleChartItemData> items) {
 
 extension _ColorEx on Color {
   /// build a color darker from its origin.
-  get darker => Color.alphaBlend(this.withOpacity(0.5), Colors.black);
+  Color get darker => Color.alphaBlend(withValues(alpha: 0.5), Colors.black);
 }
 
 extension _OffsetEx on Offset {
   /// rotate a point by a [alphaRad] around a circle that has the [center] point.
   Offset rotate(Offset center, double alphaRad) {
-    if (alphaRad == double.infinity || alphaRad == double.negativeInfinity)
+    if (alphaRad == double.infinity || alphaRad == double.negativeInfinity) {
       return this;
+    }
     // print('rotate: $center, $alphaRad');
-    var matrix = Matrix4.identity()..translate(-center.dx, -center.dy);
+    var matrix = Matrix4.translationValues(-center.dx, -center.dy, 0);
     var p = MatrixUtils.transformPoint(matrix, this);
     matrix = Matrix4.identity()..rotateZ(alphaRad);
     p = MatrixUtils.transformPoint(matrix, p);
-    matrix = Matrix4.identity()..translate(center.dx, center.dy);
+    matrix = Matrix4.translationValues(center.dx, center.dy, 0);
     p = MatrixUtils.transformPoint(matrix, p);
     return p;
   }
