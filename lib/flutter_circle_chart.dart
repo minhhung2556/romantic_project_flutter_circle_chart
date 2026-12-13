@@ -1,45 +1,26 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
-
+import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:material_ui/material_ui.dart';
 
-// const _kDegToRad = math.pi / 180.0;
-// const _kRadToDeg = 180.0 / math.pi;
-const _kTotalRad = 2 * math.pi;
-const _kSelectedItemFactor = 1.3;
+import 'src/item_card.dart';
+import 'src/models.dart';
+import 'src/painter.dart';
+import 'src/total_card.dart';
 
-/// The data is used to draw the [CircleChart]
-/// Each item has [CircleChartItemData.value] and the [CircleChart] will calculate total value itself and display as a label.
-class CircleChartItemData {
-  /// [color] : color to draw.
-  final Color color;
+export 'src/item_card.dart' show CircleChartItemCard;
+export 'src/models.dart'
+    show
+        CircleChartItemData,
+        CircleChartLayout,
+        CircleChartType,
+        kCircleChartAutoPanelWidth,
+        kCircleChartMaxDotDensity,
+        kCircleChartMinDotDensity;
+export 'src/total_card.dart' show CircleChartTotalCard;
 
-  /// [value] : value to calculate its part of the [CircleChart].
-  final double value;
-
-  /// [name] : is used to call each item.
-  final String name;
-
-  /// [description] : Item description is used to describe more details each item.
-  final String description;
-
-  /// Constructor
-  CircleChartItemData({
-    required this.color,
-    required this.value,
-    required this.name,
-    required this.description,
-  });
-}
-
-/// Drawing types of [CircleChart]
-/// [CircleChartType.solid] draws items in solid colors.
-/// [CircleChartType.gradient] draws items in gradients from their [CircleChartItemData.color] darker to their origin color.
-/// [CircleChartType.bracelet] like as gradient, but it come from the center, make the chart like a bracelet.
-/// [CircleChartType.dots] draws items in dots with their [CircleChartItemData.color].
-enum CircleChartType { solid, gradient, bracelet, dots }
-
-/// Help you create a Circle Chart that is used to display some kinds of reports.
+/// An animated donut chart (despite its name, the widget draws a proportional
+/// ring) used to display reports and infographics, with a total card and a list
+/// of tappable item cards laid out [CircleChartLayout.vertical] or
+/// [CircleChartLayout.horizontal] to the chart.
 class CircleChart extends StatefulWidget {
   /// [backgroundColor] : the background of whole widget.
   final Color backgroundColor;
@@ -59,7 +40,7 @@ class CircleChart extends StatefulWidget {
   /// [chartRadius] : radius to draw the circle.
   final double chartRadius;
 
-  /// [chartType] : drawing type. See all [CircleChartType].
+  /// [chartType] : drawing type of the ring. See all [CircleChartType].
   final CircleChartType chartType;
 
   /// [chartStrokeWidth] : stroke width of the item value circle.
@@ -74,17 +55,71 @@ class CircleChart extends StatefulWidget {
   /// See [labelTextStyle]
   final EdgeInsets labelPadding;
 
-  /// The label is used to show the total value and selected item value to focus on. [labelTextStyle] is used for Text. [labelBorderRadius] & [labelPadding] are used for the label background.
+  /// The total card shows the total value, or the value of the selected item. [labelTextStyle] is used for its value. [labelBorderRadius] & [labelPadding] are used for the card.
   final TextStyle labelTextStyle;
 
   /// [items] : is the data to draw.
   final List<CircleChartItemData> items;
 
-  /// [itemPadding] : is the padding of each item placed at the right.
+  /// [itemPadding] : is the padding of each item card.
   final EdgeInsets itemPadding;
 
-  /// [itemTextStyle] : is the text style of each item placed at the right.
+  /// [itemTextStyle] : is the text style of the title of each item card.
   final TextStyle itemTextStyle;
+
+  /// [itemBuilder] : builds the card of each item instead of [CircleChartItemCard]. It receives the item, its share (0..1) of the total and whether it is selected. Taps are handled by the chart.
+  final Widget Function(
+    BuildContext context,
+    CircleChartItemData item,
+    double share,
+    bool selected,
+  )?
+  itemBuilder;
+
+  /// [onItemSelected] : called with the selected item, or null when the selection is cleared.
+  final ValueChanged<CircleChartItemData?>? onItemSelected;
+
+  /// [showTotalCard] : whether to show the [CircleChartTotalCard] above the item cards.
+  final bool showTotalCard;
+
+  /// [totalCardBuilder] : builds the total card instead of [CircleChartTotalCard]. It receives the total value, the selected item (or null) and all the items.
+  final Widget Function(
+    BuildContext context,
+    double total,
+    CircleChartItemData? selected,
+    List<CircleChartItemData> items,
+  )?
+  totalCardBuilder;
+
+  /// [totalCaption] : caption of the total card when no item is selected.
+  final String totalCaption;
+
+  /// [totalValueFormatter] : formats the value of the total card, for example to add a currency.
+  final String Function(double value)? totalValueFormatter;
+
+  /// [totalColor] : accent color of the total card when no item is selected.
+  final Color totalColor;
+
+  /// [showTotalPill] : whether the total card shows its pill (item count, or share of the selected item).
+  final bool showTotalPill;
+
+  /// [showTotalShareBar] : whether the total card shows the stacked bar with the share of every item.
+  final bool showTotalShareBar;
+
+  /// [showInfoPanel] : whether to show the info panel (the total card and the item cards). When false only the chart is drawn.
+  final bool showInfoPanel;
+
+  /// [layout] : where the info panel sits relative to the chart. By default ([CircleChartLayout.auto]) it follows the available width. See [CircleChartLayout].
+  final CircleChartLayout layout;
+
+  /// [dotDensity] : how many dots [CircleChartType.dots] draws. 1 is the default spacing; higher draws more, smaller dots. Clamped between [kCircleChartMinDotDensity] and [kCircleChartMaxDotDensity].
+  final double dotDensity;
+
+  /// [concentricMaxValue] : the value that fills a whole turn of a [CircleChartType.concentric] ring, so every ring is `value / concentricMaxValue` of a turn. Defaults to the total of all items.
+  final double? concentricMaxValue;
+
+  /// [centerWidget] : optional widget placed in the middle of the chart, for example a total or a logo. Keep it inside the hole of the ring.
+  final Widget? centerWidget;
 
   /// [itemDescriptionTextStyle] : is the text style of description label of each item placed at the bottom of item label.
   final TextStyle itemDescriptionTextStyle;
@@ -115,6 +150,20 @@ class CircleChart extends StatefulWidget {
     this.itemPadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     this.duration = const Duration(milliseconds: 600),
     this.animationOnItemsChanged = true,
+    this.centerWidget,
+    this.itemBuilder,
+    this.onItemSelected,
+    this.showTotalCard = true,
+    this.totalCardBuilder,
+    this.totalCaption = 'TOTAL',
+    this.totalValueFormatter,
+    this.totalColor = Colors.white,
+    this.showTotalPill = true,
+    this.showTotalShareBar = true,
+    this.showInfoPanel = true,
+    this.layout = CircleChartLayout.auto,
+    this.dotDensity = 1.0,
+    this.concentricMaxValue,
   });
 
   @override
@@ -125,6 +174,8 @@ class _CircleChartState extends State<CircleChart>
     with SingleTickerProviderStateMixin {
   CircleChartItemData? _selectedItem;
   late AnimationController _animationController;
+  bool _motionActive = true;
+  bool _started = false;
 
   @override
   void initState() {
@@ -135,19 +186,42 @@ class _CircleChartState extends State<CircleChart>
     _animationController.addListener(() {
       setState(() {});
     });
-    _startAnimation();
     super.initState();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motionActive = MotionGate.of(context);
+    if (!_started) {
+      _started = true;
+      _startAnimation();
+    } else if (!_motionActive && _animationController.isAnimating) {
+      // The gate closed: show the final state instead of a half drawn chart.
+      _animationController.value = 1;
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant CircleChart oldWidget) {
-    if (widget.animationOnItemsChanged) {
-      if (oldWidget.items != widget.items) {
-        _selectedItem = null;
+    // Items are compared by value, so rebuilding the parent with equal items
+    // (for example from onItemSelected) keeps the selection and the animation.
+    if (!_sameItems(oldWidget.items, widget.items)) {
+      _selectedItem = null;
+      if (widget.animationOnItemsChanged) {
         _startAnimation();
       }
     }
     super.didUpdateWidget(oldWidget);
+  }
+
+  bool _sameItems(List<CircleChartItemData> a, List<CircleChartItemData> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   @override
@@ -158,345 +232,157 @@ class _CircleChartState extends State<CircleChart>
 
   @override
   Widget build(BuildContext context) {
+    final total = calculateTotalValue(widget.items);
     return Container(
       padding: widget.padding,
       decoration: BoxDecoration(
         color: widget.backgroundColor,
         borderRadius: BorderRadius.all(widget.borderRadius),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CustomPaint(
-            painter: _CircleChartPainter(
-              items: widget.items,
-              chartType: widget.chartType,
-              chartRadius: widget.chartRadius,
-              strokeWidth: widget.chartStrokeWidth,
-              circleStrokeWidth: widget.chartCircleBackgroundStrokeWidth,
-              animationValue: CurveTween(curve: Curves.easeInOutCirc)
-                  .evaluate(_animationController),
-              selectedItem: _selectedItem,
-            ),
-            size: Size(widget.chartRadius * 2, widget.chartRadius * 2),
-          ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(left: widget.itemPadding.left),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        alignment: Alignment.center,
-                        padding: widget.labelPadding,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.all(
-                            widget.labelBorderRadius,
-                          ),
-                          color: _selectedItem?.color ?? Colors.black54,
-                        ),
-                        child: Text(
-                          (_selectedItem?.value ??
-                                  _calculateTotalValue(widget.items))
-                              .toStringAsFixed(2),
-                          style: widget.labelTextStyle,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (!widget.showInfoPanel) return Center(child: _buildChart());
+          final horizontal = switch (widget.layout) {
+            CircleChartLayout.horizontal => true,
+            CircleChartLayout.vertical => false,
+            CircleChartLayout.auto =>
+              constraints.hasBoundedWidth &&
+                  constraints.maxWidth >=
+                      widget.chartRadius * 2 +
+                          widget.padding.left +
+                          kCircleChartAutoPanelWidth,
+          };
+          return horizontal
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildChart(),
+                    SizedBox(width: widget.padding.left),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, c) => _buildCards(
+                          total,
+                          horizontal: true,
+                          compact: c.maxWidth < 300,
                         ),
                       ),
-                    ],
-                  ),
-                  ...widget.items.map(
-                    (e) => Padding(
-                      padding: EdgeInsets.only(top: widget.itemPadding.top),
-                      child: _buildItem(e),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: _buildChart()),
+                    _buildCards(total, horizontal: false),
+                  ],
+                );
+        },
       ),
     );
   }
 
-  Widget _buildItem(CircleChartItemData item) {
-    return ElevatedButton(
-      onPressed: () {
-        setState(() {
-          if (_selectedItem != item || _selectedItem == null) {
-            _selectedItem = item;
-          } else {
-            _selectedItem = null;
-          }
-        });
-      },
-      style: ButtonStyle(
-        shape: WidgetStateProperty.all<OutlinedBorder>(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(widget.borderRadius),
+  Widget _buildChart() {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        CustomPaint(
+          painter: CircleChartPainter(
+            items: widget.items,
+            chartType: widget.chartType,
+            chartRadius: widget.chartRadius,
+            strokeWidth: widget.chartStrokeWidth,
+            circleStrokeWidth: widget.chartCircleBackgroundStrokeWidth,
+            animationValue: CurveTween(curve: Curves.easeInOutCirc)
+                .evaluate(_animationController),
+            selectedItem: _selectedItem,
+            dotDensity: widget.dotDensity,
+            concentricMaxValue: widget.concentricMaxValue,
+          ),
+          size: Size(widget.chartRadius * 2, widget.chartRadius * 2),
+        ),
+        if (widget.centerWidget != null) widget.centerWidget!,
+      ],
+    );
+  }
+
+  Widget _buildCards(
+    double total, {
+    required bool horizontal,
+    bool compact = false,
+  }) {
+    final gap = widget.itemPadding.top;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.showTotalCard)
+          Padding(
+            padding: EdgeInsets.only(top: horizontal ? 0 : gap),
+            child:
+                widget.totalCardBuilder?.call(
+                  context,
+                  total,
+                  _selectedItem,
+                  widget.items,
+                ) ??
+                CircleChartTotalCard(
+                  items: widget.items,
+                  selected: _selectedItem,
+                  borderRadius: widget.labelBorderRadius,
+                  padding: widget.labelPadding,
+                  valueStyle: widget.labelTextStyle,
+                  caption: widget.totalCaption,
+                  valueFormatter: widget.totalValueFormatter,
+                  color: widget.totalColor,
+                  showPill: widget.showTotalPill,
+                  showShareBar: widget.showTotalShareBar,
+                ),
+          ),
+        ...widget.items.indexed.map(
+          (e) => Padding(
+            padding: EdgeInsets.only(
+              top: e.$1 == 0 && horizontal && !widget.showTotalCard ? 0 : gap,
+            ),
+            child: _buildItem(e.$2, total, compact),
           ),
         ),
-        padding: WidgetStateProperty.all<EdgeInsets>(widget.itemPadding),
-        elevation: WidgetStateProperty.all<double>(0.0),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        minimumSize: WidgetStateProperty.all<Size>(Size.zero),
-        backgroundColor: WidgetStateProperty.all<Color>(Colors.transparent),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: widget.itemTextStyle.fontSize,
-                height: widget.itemTextStyle.fontSize,
-                decoration: ShapeDecoration(
-                  color: item.color,
-                  shape: const CircleBorder(),
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(left: widget.itemPadding.left),
-                  child: Text(
-                    '${item.value.toStringAsFixed(2)} ${item.name}',
-                    style: widget.itemTextStyle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (_selectedItem == item)
-            Padding(
-              padding: EdgeInsets.only(top: widget.itemPadding.top),
-              child: Text(
-                item.description,
-                style: widget.itemDescriptionTextStyle,
-              ),
-            ),
-        ],
-      ),
+      ],
+    );
+  }
+
+  Widget _buildItem(CircleChartItemData item, double total, bool compact) {
+    final selected = _selectedItem == item;
+    final share = total <= 0 ? 0.0 : item.value / total;
+    void onTap() {
+      setState(() => _selectedItem = selected ? null : item);
+      widget.onItemSelected?.call(_selectedItem);
+    }
+
+    final builder = widget.itemBuilder;
+    if (builder != null) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: builder(context, item, share, selected),
+      );
+    }
+    return CircleChartItemCard(
+      item: item,
+      share: share,
+      selected: selected,
+      onTap: onTap,
+      borderRadius: widget.borderRadius,
+      padding: widget.itemPadding,
+      titleStyle: widget.itemTextStyle,
+      descriptionStyle: widget.itemDescriptionTextStyle,
+      compact: compact,
     );
   }
 
   void _startAnimation() {
-    _animationController.forward(from: 0.1);
-  }
-}
-
-class _CircleChartPainter extends CustomPainter {
-  final double chartRadius;
-  final List<CircleChartItemData> items;
-  final CircleChartType chartType;
-  final double strokeWidth;
-  final double circleStrokeWidth;
-  final double animationValue;
-  final CircleChartItemData? selectedItem;
-
-  const _CircleChartPainter({
-    required this.chartRadius,
-    required this.items,
-    required this.chartType,
-    required this.strokeWidth,
-    required this.circleStrokeWidth,
-    this.animationValue = 1.0,
-    this.selectedItem,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = chartRadius - circleStrokeWidth * 0.5;
-    final totalValue = _calculateTotalValue(items);
-    // final count = items.length;
-    final totalRad = animationValue * _kTotalRad;
-    double startAngle = 0;
-
-    /// draw circle background
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = Colors.black54
-        ..strokeWidth = circleStrokeWidth
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke,
-    );
-
-    /// draw arc items
-    switch (chartType) {
-      case CircleChartType.bracelet:
-        startAngle = (totalRad * items.first.value / totalValue);
-        for (var i = 0; i < items.length; ++i) {
-          var item = items[i];
-          var sweepAngle = (totalRad * item.value / totalValue);
-          canvas.drawArc(
-            Rect.fromCircle(center: center, radius: radius),
-            startAngle,
-            sweepAngle,
-            false,
-            Paint()
-              ..strokeWidth =
-                  strokeWidth *
-                  (selectedItem == item ? _kSelectedItemFactor : 1)
-              ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..style = PaintingStyle.stroke
-              ..shader = ui.Gradient.radial(
-                center,
-                radius,
-                [item.color.darker, item.color],
-                [0.9, 1.0],
-              ),
-            //
-          );
-          startAngle += sweepAngle;
-        }
-        break;
-      case CircleChartType.gradient:
-        startAngle = (totalRad * items.first.value / totalValue);
-        for (var i = 1; i < items.length; ++i) {
-          var item = items[i];
-          var sweepAngle = totalRad * item.value / totalValue;
-          canvas.drawArc(
-            Rect.fromCircle(center: center, radius: radius),
-            startAngle,
-            sweepAngle,
-            false,
-            Paint()
-              ..strokeWidth =
-                  strokeWidth *
-                  (selectedItem == item ? _kSelectedItemFactor : 1)
-              ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..style = PaintingStyle.stroke
-              ..shader = ui.Gradient.sweep(
-                center,
-                [item.color, item.color.darker],
-                [0.0, 1.0],
-                TileMode.clamp,
-                startAngle,
-                startAngle + sweepAngle,
-              ),
-            //
-          );
-          startAngle += sweepAngle;
-        }
-        startAngle = 0;
-        var item = items.first;
-        var sweepAngle = ((totalRad) * item.value / totalValue);
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: radius),
-          startAngle,
-          sweepAngle,
-          false,
-          Paint()
-            ..strokeWidth =
-                strokeWidth * (selectedItem == item ? _kSelectedItemFactor : 1)
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round
-            ..style = PaintingStyle.stroke
-            ..color = item.color,
-          //
-        );
-        break;
-      case CircleChartType.dots:
-        var totalDots = ((totalRad * radius) / (strokeWidth * 1.5)).round();
-        totalDots = totalDots + 3 - totalDots % 3;
-        // print('CircleChartPainter.paint: totalDots=$totalDots');
-        var startPoint = Offset(center.dx + radius, center.dy);
-        Offset c = startPoint;
-        // var totalDots = 18;
-        var totalCount = 0;
-        for (var item in items) {
-          var percent = item.value / totalValue;
-          late int count;
-          if (item == items.last) {
-            count = totalDots - totalCount;
-          } else {
-            count = (percent * totalDots).round();
-          }
-
-          // print(
-          //     'CircleChartPainter.paint: ${item.value.toStringAsFixed(2)} ~ $percent ~ $count dots');
-          final da = totalRad / totalDots;
-          for (var i = 0; i < count; ++i) {
-            canvas.drawCircle(
-              c,
-              strokeWidth *
-                  0.5 *
-                  (selectedItem == item ? _kSelectedItemFactor : 1),
-              Paint()
-                ..color = item.color
-                ..style = PaintingStyle.fill,
-              //
-            );
-            c = c.rotate(center, da);
-          }
-          totalCount += count;
-        }
-        break;
-      case CircleChartType.solid:
-        for (var item in items) {
-          var sweepAngle = (totalRad * item.value / totalValue);
-          canvas.drawArc(
-            Rect.fromCircle(center: center, radius: radius),
-            startAngle,
-            sweepAngle,
-            false,
-            Paint()
-              ..color = item.color
-              ..strokeWidth =
-                  strokeWidth *
-                  (selectedItem == item ? _kSelectedItemFactor : 1)
-              ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..style = PaintingStyle.stroke,
-          );
-          startAngle += sweepAngle;
-        }
-        break;
+    if (_motionActive) {
+      _animationController.forward(from: 0.1);
+    } else {
+      _animationController.value = 1;
     }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return true;
-  }
-}
-
-/// calculate total value
-double _calculateTotalValue(List<CircleChartItemData> items) {
-  double a = 0;
-  for (var item in items) {
-    a += item.value;
-  }
-  return a;
-}
-
-extension _ColorEx on Color {
-  /// build a color darker from its origin.
-  Color get darker => Color.alphaBlend(withValues(alpha: 0.5), Colors.black);
-}
-
-extension _OffsetEx on Offset {
-  /// rotate a point by a [alphaRad] around a circle that has the [center] point.
-  Offset rotate(Offset center, double alphaRad) {
-    if (alphaRad == double.infinity || alphaRad == double.negativeInfinity) {
-      return this;
-    }
-    // print('rotate: $center, $alphaRad');
-    var matrix = Matrix4.translationValues(-center.dx, -center.dy, 0);
-    var p = MatrixUtils.transformPoint(matrix, this);
-    matrix = Matrix4.identity()..rotateZ(alphaRad);
-    p = MatrixUtils.transformPoint(matrix, p);
-    matrix = Matrix4.translationValues(center.dx, center.dy, 0);
-    p = MatrixUtils.transformPoint(matrix, p);
-    return p;
   }
 }
